@@ -11,7 +11,7 @@ Support Tickets provides native support request and ticket management inside Moo
 ## Key features
 
 - Submit tickets from Moodle with an accessible modal form and follow public replies from a personal ticket list.
-- Give support staff a dashboard for assignment, status, priority, public conversation and private notes.
+- Give support staff a paginated dashboard with status filters and permission-scoped totals, alongside assignment, priority, public conversation and private notes.
 - Route tickets through configurable categories and optional default assignees.
 - Set first-response and resolution targets by priority, with optional business-hour calculations and warning notifications.
 - Allow optional ticket participants only after an administrator defines profile-field or approved-course eligibility rules. Requesters or agents must then add each eligible person explicitly.
@@ -46,7 +46,7 @@ These screens were captured from Support Tickets running on a local Moodle 5.2 s
 
 ## Requirements
 
-- Moodle 5.1 through Moodle 5.3 for the 2.0.1 release candidate.
+- Moodle 5.1 through Moodle 5.3 for the 2.0.2 release candidate.
 - A PHP version supported by the selected Moodle release.
 - Moodle cron for SLA monitoring, participant reconciliation and removal of expired unverified guest tickets.
 - Working Moodle outbound email for guest verification and ticket notifications.
@@ -69,6 +69,16 @@ Open **Site administration > Plugins > Local plugins > Support Tickets**. Assign
 Use **Categories** to add the request types shown to users. Categories can have an optional default assignee with the manage capability. Disabling a category removes it from new ticket forms while retaining its existing tickets. Without a selected assignee, notifications go to all active users with the manage capability.
 
 Authenticated users with **Submit support tickets** can create a request. Users with **View own support tickets** can see their own ticket list and conversations. Site administrators can adjust these capabilities in role definitions.
+
+### Find older tickets and filter by status
+
+In Support Tickets 2.0.2, ticket lists show 50 requests per page, ordered by most recently updated, with ticket ID breaking ties. Use the page links to reach older requests. Select **Filter by status** and press **Apply filter** to show a particular status; changing the filter returns to the first page. Choose **All statuses** to clear the filter.
+
+**Matching tickets** counts the requests available to you under the selected filter. The summary cards cover all requests you may access, independently of the selected filter or page. **New** counts new requests; **Active** includes new requests, work in progress and requests waiting for the requester; **Resolved** includes resolved and closed requests. New is a subset of Active, so do not add those two cards together. Unverified guest requests are excluded.
+
+### Download attachments
+
+In Support Tickets 2.0.2, all ticket attachments are served as downloads, including images and files uploaded before the update. Use the **Attachments (download only)** links below a message to retrieve its files. Inline image previews are not supported. Existing attachment links continue to enforce ticket access; private-note files remain restricted to authorised support staff.
 
 ### Configure service targets
 
