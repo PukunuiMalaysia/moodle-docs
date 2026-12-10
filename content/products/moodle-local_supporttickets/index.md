@@ -46,7 +46,7 @@ These screens were captured from Support Tickets running on a local Moodle 5.2 s
 
 ## Requirements
 
-- Moodle 5.1 through Moodle 5.3 for the 2.0.2 release candidate.
+- Moodle 5.1 through Moodle 5.3 for release 2.0.2.
 - A PHP version supported by the selected Moodle release.
 - Moodle cron for SLA monitoring, participant reconciliation and removal of expired unverified guest tickets.
 - Working Moodle outbound email for guest verification and ticket notifications.
@@ -56,7 +56,7 @@ These screens were captured from Support Tickets running on a local Moodle 5.2 s
 
 ## Installation
 
-Moodle Marketplace publication is pending. If Pukunui has provided the pre-release Support Tickets plugin ZIP, open **Site administration > Plugins > Install plugins**, upload the ZIP, complete Moodle's validation and installation prompts, then open **Site administration > Plugins > Local plugins > Support Tickets**.
+Download the Support Tickets plugin ZIP from [Moodle Marketplace](https://marketplace.moodle.com/plugins/local_supporttickets). Open **Site administration > Plugins > Install plugins**, upload the ZIP, complete Moodle's validation and installation prompts, then open **Site administration > Plugins > Local plugins > Support Tickets**.
 
 This component replaces the development-only `local_supportdesk` plugin and installs as `local_supporttickets`. It is a fresh installation: tickets and settings from a `local_supportdesk` development installation are not migrated. Do not remove an older development installation until its data is no longer needed. After installation, review the guest and participant settings before enabling either workflow; guest requests and participant sharing are disabled by default.
 
