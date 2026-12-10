@@ -120,6 +120,35 @@ The software is licensed under the GNU General Public License v3 or later. Docum
             "title": "Example",
         }
 
+    def seed_existing_support_tickets(self, central: Path) -> tuple[Path, Path, Path]:
+        data = central / "_data"
+        product = central / "products" / "moodle-local_supporttickets"
+        data.mkdir(parents=True)
+        product.mkdir(parents=True)
+        page = product / "index.md"
+        page.write_text("Approved Support Tickets guide\n", encoding="utf-8")
+        provenance_file = data / "provenance.yml"
+        provenance_file.write_text(
+            json.dumps(
+                {
+                    "moodle-local_supporttickets": {
+                        "availability": "commercial-active",
+                        "branch": "main",
+                        "content_sha256": "c" * 64,
+                        "content_commit": "c" * 40,
+                        "synced_at": "2026-11-26T00:00:00+00:00",
+                    }
+                }
+            ),
+            encoding="utf-8",
+        )
+        catalog_file = data / "repositories.yml"
+        catalog_file.write_text(
+            json.dumps([{"repository": "moodle-local_supporttickets"}]),
+            encoding="utf-8",
+        )
+        return page, provenance_file, catalog_file
+
     def test_public_tree_requires_index(self) -> None:
         (self.public / "index.md").unlink()
         with self.assertRaisesRegex(sync_docs.SyncError, "Missing required file"):
@@ -260,6 +289,7 @@ The software is licensed under the GNU General Public License v3 or later. Docum
             "command_json",
             side_effect=[
                 [{
+                    "total_count": 0,
                     "repositories": [],
                 }],
             ],
@@ -272,6 +302,76 @@ The software is licensed under the GNU General Public License v3 or later. Docum
             ["gh", "api", "--paginate", "--slurp", "installation/repositories?per_page=100"],
             command.call_args.args[0],
         )
+
+    def test_installation_inventory_rejects_incomplete_page_count(self) -> None:
+        pages = [
+            {
+                "total_count": 2,
+                "repositories": [
+                    {
+                        "name": "moodle-block_example",
+                        "owner": {"login": "PukunuiMalaysia"},
+                        "default_branch": "main",
+                        "visibility": "private",
+                        "private": True,
+                    }
+                ],
+            }
+        ]
+        with mock.patch.object(sync_docs, "command_json") as command:
+            with self.assertRaisesRegex(sync_docs.SyncError, "incomplete installation repository inventory"):
+                sync_docs.inventory_from_repository_pages(
+                    pages, {"GH_TOKEN": "test-token"}, require_total_count=True
+                )
+        command.assert_not_called()
+
+    def test_installation_inventory_rejects_inconsistent_page_totals(self) -> None:
+        pages = [
+            {"total_count": 2, "repositories": []},
+            {"total_count": 3, "repositories": []},
+        ]
+        with self.assertRaisesRegex(sync_docs.SyncError, "inconsistent installation repository totals"):
+            sync_docs.inventory_from_repository_pages(
+                pages, {"GH_TOKEN": "test-token"}, require_total_count=True
+            )
+
+    def test_installation_inventory_accepts_complete_multiple_pages(self) -> None:
+        pages = [
+            {
+                "total_count": 2,
+                "repositories": [
+                    {
+                        "name": "moodle-block_one",
+                        "owner": {"login": "PukunuiMalaysia"},
+                        "default_branch": "main",
+                        "visibility": "private",
+                        "private": True,
+                    }
+                ],
+            },
+            {
+                "total_count": 2,
+                "repositories": [
+                    {
+                        "name": "moodle-block_two",
+                        "owner": {"login": "PukunuiMalaysia"},
+                        "default_branch": "main",
+                        "visibility": "public",
+                        "private": False,
+                    }
+                ],
+            },
+        ]
+        with mock.patch.object(sync_docs, "command_json", return_value=[]) as command:
+            inventory = sync_docs.inventory_from_repository_pages(
+                pages, {"GH_TOKEN": "test-token"}, require_total_count=True
+            )
+
+        self.assertEqual(
+            ["moodle-block_one", "moodle-block_two"],
+            [item["repository"] for item in inventory],
+        )
+        self.assertEqual(2, command.call_count)
 
     def test_user_token_discovery_uses_organization_repository_list(self) -> None:
         with mock.patch.object(
@@ -424,6 +524,94 @@ The software is licensed under the GNU General Public License v3 or later. Docum
         )
         self.assertTrue((products / "moodle-block_example" / "index.md").is_file())
         self.assertFalse((products / "moodle-block_retired").exists())
+
+    def test_partial_inventory_preserves_support_tickets_and_creates_no_update(self) -> None:
+        central = self.root / "central"
+        page, provenance_file, catalog_file = self.seed_existing_support_tickets(central)
+        before_provenance = provenance_file.read_bytes()
+        before_catalog = catalog_file.read_bytes()
+        inventory = self.root / "inventory.json"
+        inventory.write_text(
+            json.dumps([self.inventory_entry("moodle-block_other", "commercial-active")]),
+            encoding="utf-8",
+        )
+        result_file = self.root / "sync-result.json"
+
+        with self.assertRaisesRegex(
+            sync_docs.SyncError, "no longer accessible.*moodle-local_supporttickets"
+        ):
+            sync_docs.synchronize(
+                central,
+                inventory_path=inventory,
+                result_file=result_file,
+            )
+
+        self.assertEqual("Approved Support Tickets guide\n", page.read_text(encoding="utf-8"))
+        self.assertEqual(before_provenance, provenance_file.read_bytes())
+        self.assertEqual(before_catalog, catalog_file.read_bytes())
+        self.assertFalse(result_file.exists())
+
+    def test_failed_inventory_discovery_preserves_support_tickets(self) -> None:
+        central = self.root / "central"
+        page, provenance_file, catalog_file = self.seed_existing_support_tickets(central)
+        before_provenance = provenance_file.read_bytes()
+        before_catalog = catalog_file.read_bytes()
+        result_file = self.root / "sync-result.json"
+
+        with (
+            mock.patch.dict(sync_docs.os.environ, {"GH_TOKEN": "test-token"}),
+            mock.patch.object(
+                sync_docs,
+                "discover_all_repositories",
+                side_effect=sync_docs.SyncError("HTTP 503: unavailable"),
+            ),
+        ):
+            with self.assertRaisesRegex(sync_docs.SyncError, "HTTP 503"):
+                sync_docs.synchronize(central, result_file=result_file)
+
+        self.assertEqual("Approved Support Tickets guide\n", page.read_text(encoding="utf-8"))
+        self.assertEqual(before_provenance, provenance_file.read_bytes())
+        self.assertEqual(before_catalog, catalog_file.read_bytes())
+        self.assertFalse(result_file.exists())
+
+    def test_missing_availability_for_published_support_tickets_fails_closed(self) -> None:
+        central = self.root / "central"
+        page, provenance_file, catalog_file = self.seed_existing_support_tickets(central)
+        before_provenance = provenance_file.read_bytes()
+        before_catalog = catalog_file.read_bytes()
+        entry = self.inventory_entry("moodle-local_supporttickets", "commercial-active")
+        del entry["properties"]["product_availability"]  # type: ignore[index]
+        inventory = self.root / "inventory.json"
+        inventory.write_text(json.dumps([entry]), encoding="utf-8")
+        result_file = self.root / "sync-result.json"
+
+        with self.assertRaisesRegex(
+            sync_docs.SyncError, "no explicit product_availability.*moodle-local_supporttickets"
+        ):
+            sync_docs.synchronize(
+                central,
+                inventory_path=inventory,
+                result_file=result_file,
+            )
+
+        self.assertEqual("Approved Support Tickets guide\n", page.read_text(encoding="utf-8"))
+        self.assertEqual(before_provenance, provenance_file.read_bytes())
+        self.assertEqual(before_catalog, catalog_file.read_bytes())
+        self.assertFalse(result_file.exists())
+
+    def test_classification_requires_explicit_nonpublic_state_for_removal(self) -> None:
+        old = {"moodle-local_supporttickets": {"availability": "commercial-active"}}
+        inventory = [
+            {
+                "repository": "moodle-local_supporttickets",
+                "availability": None,
+            }
+        ]
+        with self.assertRaisesRegex(
+            sync_docs.SyncError,
+            "explicit nonpublic product_availability.*moodle-local_supporttickets",
+        ):
+            sync_docs.classify_changes(old, {}, inventory)
 
     def test_lost_app_access_fails_without_deleting_existing_docs(self) -> None:
         central = self.root / "central"

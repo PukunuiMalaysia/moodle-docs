@@ -9,7 +9,7 @@ Every repository in the organization must have these organization custom propert
 - `product_availability`: a required single-select value. Valid values are `commercial-active`, `commercial-legacy`, `public-free`, `pre-release`, `in-development`, `internal-only`, `retired`, and `not-a-product`.
 - `docs_branch`: a legacy optional string retained as product-source provenance. When empty, the repository default branch is recorded. Documentation is never read from that branch.
 
-Because the App can see every repository, assign `product_availability: not-a-product` to repositories that are not documentation products when practical. Repositories with no property value are ignored as non-products. An explicitly invalid value remains an error, so a typo cannot silently suppress or alter publication.
+Because the App can see every repository, assign `product_availability: not-a-product` to repositories that are not documentation products when practical. Repositories with no property value are ignored as non-products unless they already have a published route. A previously published repository with a missing or unreadable property is an ambiguous inventory result and must fail synchronization without replacing its public documentation. An explicitly invalid value remains an error, so a typo cannot silently suppress or alter publication.
 
 The publication lifecycle is:
 
@@ -47,8 +47,8 @@ Screenshot coverage and advertising quality remain manual source-review requirem
 The manually dispatched workflow:
 
 1. creates a read-only token covering all repositories in the App installation;
-2. enumerates the repositories returned by the **All repositories** installation scope and reads each repository's custom-property values;
-3. fails without changing generated files if any previously published repository is no longer accessible;
+2. enumerates the repositories returned by the **All repositories** installation scope, checks the returned page totals, and reads each repository's custom-property values;
+3. fails without changing generated files if inventory pagination is incomplete, a previously published repository is no longer accessible, or its `product_availability` is missing;
 4. validates the matching central source for every repository in a publishable availability state, including `pre-release`;
 5. fails closed when an eligible product has no complete central source;
 6. generates `products/**`, `_data/repositories.yml`, and `_data/provenance.yml` as one complete snapshot; and
@@ -56,7 +56,7 @@ The manually dispatched workflow:
 
 Transient GitHub API connection errors and HTTP 502–504 responses are retried before the run fails. Contract, lifecycle, App-scope, and missing-content errors are not retried or weakened.
 
-Ordinary additions and updates remain visible for normal pull-request review. A change is classified as retirement-only only when one or more previously published repositories are removed and no public repository is added or updated. Retirement-only pull requests are configured for auto-merge after the required status check passes.
+Ordinary additions and updates remain visible for normal pull-request review. A change is classified as retirement-only only when one or more previously published repositories have an explicit nonpublic `product_availability` value and no public repository is added or updated. Missing inventory entries or property values cannot authorize a removal. Retirement-only pull requests are configured for auto-merge after the required status check passes.
 
 ## Run synchronization manually
 

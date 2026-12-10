@@ -28,9 +28,10 @@ DOCS_BRANCH_PROPERTY = "docs_branch"
 PUBLIC_AVAILABILITIES = frozenset(
     {"commercial-active", "commercial-legacy", "pre-release", "public-free"}
 )
-PRODUCT_AVAILABILITIES = PUBLIC_AVAILABILITIES | frozenset(
+NONPUBLIC_AVAILABILITIES = frozenset(
     {"in-development", "internal-only", "retired", "not-a-product"}
 )
+PRODUCT_AVAILABILITIES = PUBLIC_AVAILABILITIES | NONPUBLIC_AVAILABILITIES
 CATEGORY_ORDER = (
     "Blocks",
     "Activities",
@@ -208,7 +209,7 @@ def discover_all_repositories(env: dict[str, str]) -> list[dict[str, Any]]:
     if not isinstance(pages, list):
         raise SyncError("GitHub returned an invalid installation repository response")
 
-    return inventory_from_repository_pages(pages, env)
+    return inventory_from_repository_pages(pages, env, require_total_count=True)
 
 
 def discover_org_repositories(env: dict[str, str]) -> list[dict[str, Any]]:
@@ -229,35 +230,68 @@ def discover_org_repositories(env: dict[str, str]) -> list[dict[str, Any]]:
 
 
 def inventory_from_repository_pages(
-    pages: list[Any], env: dict[str, str]
+    pages: list[Any], env: dict[str, str], *, require_total_count: bool = False
 ) -> list[dict[str, Any]]:
     """Read properties and normalize repositories returned by GitHub."""
-    raw_inventory: list[dict[str, Any]] = []
+    if not isinstance(pages, list):
+        raise SyncError("GitHub returned an invalid repository page collection")
+    if require_total_count and not pages:
+        raise SyncError("GitHub returned an installation inventory without any pages")
+
+    discovered: list[dict[str, Any]] = []
+    expected_total_count: int | None = None
     for page in pages:
+        if require_total_count:
+            if not isinstance(page, dict):
+                raise SyncError(
+                    "GitHub returned an installation repository page without total_count metadata"
+                )
+            total_count = page.get("total_count")
+            if type(total_count) is not int or total_count < 0:
+                raise SyncError(
+                    "GitHub returned an installation repository page with an invalid total_count"
+                )
+            if expected_total_count is None:
+                expected_total_count = total_count
+            elif total_count != expected_total_count:
+                raise SyncError(
+                    "GitHub returned inconsistent installation repository totals across pages"
+                )
+
         repositories = page.get("repositories") if isinstance(page, dict) else page
         if not isinstance(repositories, list):
             raise SyncError("GitHub returned an invalid repository page")
         for repository in repositories:
             if not isinstance(repository, dict):
                 raise SyncError("GitHub returned an invalid installation repository")
-            owner_data = repository.get("owner")
-            owner = owner_data.get("login") if isinstance(owner_data, dict) else None
-            name = repository.get("name")
-            if owner != ORGANIZATION or not isinstance(name, str):
-                raise SyncError("GitHub returned a repository outside its organization")
-            properties = command_json(
-                ["gh", "api", f"repos/{ORGANIZATION}/{name}/properties/values"],
-                env=env,
-            )
-            raw_inventory.append(
-                {
-                    "repository": name,
-                    "default_branch": repository.get("default_branch"),
-                    "visibility": repository.get("visibility"),
-                    "private": repository.get("private"),
-                    "properties": properties,
-                }
-            )
+            discovered.append(repository)
+
+    if require_total_count and expected_total_count != len(discovered):
+        raise SyncError(
+            "GitHub returned an incomplete installation repository inventory: "
+            f"expected {expected_total_count} repositories, received {len(discovered)}"
+        )
+
+    raw_inventory: list[dict[str, Any]] = []
+    for repository in discovered:
+        owner_data = repository.get("owner")
+        owner = owner_data.get("login") if isinstance(owner_data, dict) else None
+        name = repository.get("name")
+        if owner != ORGANIZATION or not isinstance(name, str):
+            raise SyncError("GitHub returned a repository outside its organization")
+        properties = command_json(
+            ["gh", "api", f"repos/{ORGANIZATION}/{name}/properties/values"],
+            env=env,
+        )
+        raw_inventory.append(
+            {
+                "repository": name,
+                "default_branch": repository.get("default_branch"),
+                "visibility": repository.get("visibility"),
+                "private": repository.get("private"),
+                "properties": properties,
+            }
+        )
     return normalize_inventory(raw_inventory)
 
 
@@ -562,13 +596,27 @@ def classify_changes(
     )
     unchanged = sorted((old_names & new_names) - set(updated))
     availability = {item["repository"]: item["availability"] for item in inventory}
+    removed_states: dict[str, str] = {}
+    for repository in removed:
+        state = availability.get(repository)
+        if state not in NONPUBLIC_AVAILABILITIES:
+            raise SyncError(
+                "Cannot remove previously published documentation without an explicit "
+                f"nonpublic product_availability for {repository}"
+            )
+        removed_states[repository] = state
     return {
         "accessible_repository_count": len(inventory),
         "added": added,
         "published_repository_count": len(provenance),
         "removed": removed,
-        "removed_states": {repository: availability[repository] for repository in removed},
-        "retirement_only": bool(removed) and not added and not updated,
+        "removed_states": removed_states,
+        "retirement_only": (
+            bool(removed)
+            and len(removed_states) == len(removed)
+            and not added
+            and not updated
+        ),
         "unchanged": unchanged,
         "updated": updated,
     }
@@ -654,6 +702,19 @@ def synchronize(
             "Previously published repositories are no longer accessible to the source App: "
             + ", ".join(inaccessible_published)
             + ". Restore access, synchronize an explicit nonpublic state, and remove App access only after the deletion merges."
+        )
+
+    availability = {item["repository"]: item["availability"] for item in inventory}
+    published_without_availability = sorted(
+        repository
+        for repository in old_provenance
+        if availability.get(repository) is None
+    )
+    if published_without_availability:
+        raise SyncError(
+            "Previously published repositories have no explicit product_availability: "
+            + ", ".join(published_without_availability)
+            + ". Restore the property or set an explicit nonpublic state to retire documentation."
         )
 
     selected = [
