@@ -45,7 +45,7 @@ These screenshots show Plugin health 1.3.0 on a populated Moodle 5.1 demonstrati
 
 ## Requirements
 
-- The 1.3.0 candidate targets Moodle 4.5 LTS through 5.3. A site running 4.5 can assess a move to 5.3 before upgrading.
+- Plugin health 1.3.0 (build 2026121600) supports Moodle 4.5 LTS through 5.3. A site running 4.5 can assess a move to 5.3 before upgrading.
 - Release 1.2.0 (build 2026112401) requires Moodle 5.1 and supports 5.1–5.3.
 - PHP and database versions supported by the selected Moodle release.
 - Outbound HTTPS access to `download.moodle.org` for external release metadata.
@@ -55,7 +55,7 @@ Check the requirements of the package you install. The target list can include l
 
 ## Installation
 
-Get the Plugin health ZIP from [Plugin health on Moodle Marketplace](https://marketplace.moodle.com/plugins/report_pluginhealth). For a pre-release build whose Marketplace publication is pending, use only a ZIP provided by Pukunui. Open **Site administration > Plugins > Install plugins**, upload the ZIP, complete validation, and follow the displayed upgrade steps.
+Get the Plugin health ZIP from [Plugin health on Moodle Marketplace](https://marketplace.moodle.com/plugins/report_pluginhealth). On the Versions tab, check the release, build number and supported Moodle versions before downloading. Open **Site administration > Plugins > Install plugins**, upload the ZIP, complete validation, and follow the displayed upgrade steps.
 
 No separate dependency installation or command-line setup is required. The report does not create its own database tables or scheduled tasks.
 
