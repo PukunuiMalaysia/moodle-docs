@@ -164,10 +164,10 @@
     "availability": "commercial-active",
     "branch": "main",
     "category": "Reports",
-    "content_commit": "d949483c98222fe0d1078f30104e68f021d41c6e",
-    "content_sha256": "957b431bc22871c377d326e8a95e97853122c61519fb618bcd794e87ada03e42",
+    "content_commit": "5a59bdaa21ccf520e3b0dabe733e3c2adf73a998",
+    "content_sha256": "50f34d8b103fe584c4eb1b4e412cb57b85dbee7ed9d483bd4ce2ed37ea368e9e",
     "nav_order": 20,
-    "synced_at": "2026-12-15T19:53:34+00:00",
+    "synced_at": "2026-12-15T21:40:39+00:00",
     "title": "Plugin health"
   },
   "moodle-report_storageinsights": {
