@@ -23,19 +23,19 @@ The report uses compatibility information from installed plugins and Moodle Mark
 
 ## Screenshots
 
-These screenshots show an earlier release.
+These screenshots show Plugin health 1.3.0 on a populated Moodle 5.1 demonstration site using the Pukunui Aurora theme. The report checks a Moodle 5.3 target. No personal records are shown; course content on the demonstration site is fictional demonstration data.
 
 ### Upgrade-readiness report
 
-![Plugin health report showing the target version, analysis results, and export controls](images/plugin-health-report.jpg)
+![Plugin health 1.3.0 checking Moodle 5.3, with readiness totals and four blocks filtered to Update required](images/plugin-health-report.jpg)
 
-*The report combines local declarations with available release evidence. Results are planning guidance, not a guarantee of runtime compatibility. The screenshot uses real release metadata in an isolated test site with fictional demonstration data.*
+*A completed analysis of 40 additional plugins, filtered to show blocks that require an update. Readiness totals cover the whole inventory; the table shows the selected subset. Results use real release metadata and are planning guidance, not a guarantee of runtime compatibility.*
 
 ### Administrator About tab
 
 ![Plugin health About tab showing installed release, supported Moodle versions, maintainer information, and support links](images/plugin-health-about.jpg)
 
-*The static About tab derives the release and compatibility range from installed plugin metadata and provides documentation and support links. The screenshot uses real release metadata in an isolated test site with fictional demonstration data.*
+*The About tab shows installed release 1.3.0, the supported Moodle 4.5–5.3 range, licence, maintainer information, and documentation and support links. Values come from installed plugin metadata.*
 
 ## Requirements
 
