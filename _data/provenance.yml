@@ -134,10 +134,10 @@
     "availability": "commercial-active",
     "branch": "main",
     "category": "Local plugins",
-    "content_commit": "c6881fd25b03ea8be39dd628a6c2b6499fcb299b",
+    "content_commit": "e35af6e12c92bdc685e8514f1f3c1b953caba434",
     "content_sha256": "8dffc8c243eeb6201cc303982aeb8aa0e417fa85777e851f7fcac8df01e204e2",
     "nav_order": 60,
-    "synced_at": "2026-12-10T09:03:28+00:00",
+    "synced_at": "2026-12-15T19:41:20+00:00",
     "title": "Support Tickets"
   },
   "moodle-mod_scratchpad": {
@@ -164,10 +164,10 @@
     "availability": "commercial-active",
     "branch": "main",
     "category": "Reports",
-    "content_commit": "e778bde5dc8fadb6f401079cd905bab08a8751a4",
-    "content_sha256": "b47b2f3778d10ed9e41445cfb3b13c81e4c7a5ef1dc0488a4a97f76f0ffae3d5",
+    "content_commit": "b6f22cd65529a8700eb0f5396e657a00e561d866",
+    "content_sha256": "55c1d022ed740d8a5b5b23db7ce70266adde32cfd3bafe8e9cf52eee3dcac408",
     "nav_order": 20,
-    "synced_at": "2026-11-25T07:02:32+00:00",
+    "synced_at": "2026-12-15T19:41:20+00:00",
     "title": "Plugin health"
   },
   "moodle-report_storageinsights": {
