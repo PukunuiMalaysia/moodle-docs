@@ -21,7 +21,9 @@ The report uses compatibility information from installed plugins and Moodle Mark
 - Export complete CSV and JSON action registers for upgrade planning.
 - Handle custom plugins, missing listings, paid listings, rate limits, and external-service outages without treating missing information as proof of incompatibility.
 
-## Screenshots from an earlier release
+## Screenshots
+
+These screenshots show an earlier release.
 
 ### Upgrade-readiness report
 
