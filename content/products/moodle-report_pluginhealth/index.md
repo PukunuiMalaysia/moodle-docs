@@ -21,7 +21,7 @@ The report uses compatibility information from installed plugins and Moodle Mark
 - Export complete CSV and JSON action registers for upgrade planning.
 - Handle custom plugins, missing listings, paid listings, rate limits, and external-service outages without treating missing information as proof of incompatibility.
 
-## Screenshots
+## Screenshots from an earlier release
 
 ### Upgrade-readiness report
 
@@ -37,12 +37,13 @@ The report uses compatibility information from installed plugins and Moodle Mark
 
 ## Requirements
 
-- Release 1.2.0 (build 2026112401): Moodle 5.1–5.3.
+- The 1.3.0 candidate targets Moodle 4.5 LTS through 5.3. A site running 4.5 can assess a move to 5.3 before upgrading.
+- Release 1.2.0 (build 2026112401) requires Moodle 5.1 and supports 5.1–5.3.
 - PHP and database versions supported by the selected Moodle release.
 - Outbound HTTPS access to `download.moodle.org` for external release metadata.
 - No additional Moodle plugin, service account, API credential, or paid service is required.
 
-Release 1.2.0 (build 2026112401) supports Moodle 5.1–5.3. Older packages retain their published compatibility ranges; select the package for your Moodle version.
+Check the requirements of the package you install. The target list can include later Moodle branches for planning. Finding a newer target does not extend the supported installation range.
 
 ## Installation
 
@@ -54,21 +55,31 @@ No separate dependency installation or command-line setup is required. The repor
 
 ### Analyse installed plugins
 
-Open **Site administration > Reports > Plugin health**, select the target Moodle version, and choose **Analyse plugin health**. The local inventory is available immediately; external results appear progressively. Review each plugin's evidence, dependency information, usage impact, and recommendation. Hover over or focus a readiness state to see its explanation.
+Open **Site administration > Reports > Plugin health**. In 1.3.0, the report shows the current Moodle version and plugin count. Select a target and choose **Check compatibility**. Earlier versions use **Analyse plugin health**.
+
+The running branch uses the installed build. For upgrades the report uses the highest stable build it knows for each branch. Moodle 5.3 is the default on supported sites. A newer branch appears when Moodle’s own cached core update information includes a stable release. The report does not request a core update check. If checks are disabled or data is unavailable, the bundled release baselines remain available. Check the build source and date before drawing conclusions about point releases.
+
+### Work through the results
+
+1. Select a readiness total to filter the list. Select it again to clear it. Use **Show only plugins requiring attention** to hide ready results.
+2. Search by name or component. **More filters** includes enabled state, listing, dependencies, measurable usage and local evidence. **Reset filters** restores the complete inventory.
+3. Sort by plugin, readiness or usage. **Details** shows builds, local installation state, declared requirements, dependencies, evidence and available public links. **Installed correctly** means the installed code and database agree. An upgrade may still require a newer release.
+4. Start with shared dependencies in **Recommended upgrade actions**. Follow the links to the relevant entries. Test any changes on a copy of the site, then run the assessment again. A proposed dependency update does not prove every dependent plugin will work.
+5. Review high usage entries. The indicator starts at 1,000 recorded instances. Counts have different units by plugin type and do not measure criticality. **Not measured** means the plugin type has no aggregate counter. A measured zero means no matching instances were found.
 
 ### Interpret results
 
 - **Ready:** the installed code or exact release declares support for the target, and no local dependency blocker was found. This is not runtime certification.
-- **Update required:** a newer target-compatible release is available.
-- **Blocked:** local plugin state or a dependency is invalid, or a listed plugin has no target-compatible release.
-- **Manual review:** declarations conflict, or a custom or unlisted plugin has insufficient decisive local metadata.
+- **Update required:** the installed release needs attention and a newer stable release declares target support.
+- **Blocked:** the installation or a dependency is broken, or an explicit requirement prevents the upgrade without a verified replacement.
+- **Manual review:** declarations conflict or coverage is incomplete. A support range ending on an earlier branch alone does not prove incompatibility.
 - **Unknown:** remote metadata is unavailable and local declarations are inconclusive.
 
 A custom or unlisted plugin can be **Ready** when its installed declarations explicitly support the target. The report marks that evidence as local-only. Aggregate usage counts help prioritise review but do not establish how important a plugin is to a particular course or organisation.
 
 ### Export an action register
 
-Use **Download CSV** or **Download JSON** to obtain a complete target report for review. These exports contain plugin metadata and aggregate impact counts, not personal records or package download URLs. Treat the export as a planning snapshot and repeat the analysis after changing installed plugins.
+Open **Download report** and choose **Download CSV** for a spreadsheet or **Download JSON** for structured data. Both formats include all plugins regardless of filters, the target build and its source, and any dependencies requiring investigation. If the evidence has changed since the check, reload and rerun it before downloading. These exports contain plugin metadata and aggregate impact counts, not personal records or package download URLs. Treat the export as a planning snapshot and repeat the analysis after changing installed plugins.
 
 ### View plugin information
 
@@ -85,6 +96,9 @@ External requests send plugin component names, installed version numbers, and th
 The plugin does not purchase, download, install, or update Marketplace packages. Paid and free listings are used only as metadata.
 
 ## Troubleshooting
+
+- If a batch stops, **Retry check** continues from the last completed batch. If the inventory or build changed, reload and recheck.
+- For a missing future target, review Moodle’s own update information and check that a stable release is available. The report works with locally cached data and cannot discover every branch offline.
 
 - If the report is unavailable, check the user's system-level `report/pluginhealth:view` capability.
 - If a plugin is **Unknown**, verify outbound HTTPS access and Moodle proxy settings, then retry after the temporary failure cache expires.
